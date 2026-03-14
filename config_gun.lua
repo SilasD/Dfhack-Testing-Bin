@@ -33,6 +33,22 @@
 --   multibarrel_slug   (bool)   fires one copy per barrel from a multi-barrel weapon
 ---------------------------------------------------------------------------
 
+-- feels crazy to have a class where every field is optional.  but it's used to init other tables.
+---@class (exact) ammo_table
+---@field capacity? integer         # rounds per container
+---@field bullet? string            # projectile ammo ID spawned per shot
+---@field reload_fort? integer      # fortress/arena reload ticks (nil = default 200)
+---@field reload_adv? integer       # adventure reload ticks (nil = default 50)
+---@field is_shotgun? boolean       # single-shot shell behavior in ammo.lua
+---@field suppress_reload_msg? boolean # suppress "Reloading!" message on exhaustion
+---@field spread? { pellet: string, count: integer, cone_tan: number, }
+---@field explode_effect? string    # effect name key into GAS_EFFECTS or a named effect
+---@field aoe_radius? integer       # blast radius in Chebyshev tiles
+---@field anti_armor? boolean       # penetrator round, seek ARMORED targets
+---@field multibarrel_slug? boolean # fires one copy per barrel from a multi-barrel weapon
+---@field bullet_mat_override? string   # the material used when the bullet item is spawned by launch_bullet.
+
+---@type { [string]: ammo_table }
 local AMMO = {
     ---------------------------------------------------------------------------
     -- AMR CARTRIDGES (anti-materiel rifle)
@@ -221,7 +237,20 @@ local AMMO = {
 --                            nil = "mobile" (default). Used by maneuver.lua for cover/movement AI.
 --   cover_pen       (int)    degrees of cover ignored when this weapon fires at the player (cover.lua).
 ---------------------------------------------------------------------------
+---@alias _targetting "spray" | "aoe" | "amr"
 
+---@alias _maneuver_tier "aggressive" | "heavy" | "direct_support" | "suppression" | "anti_armor" | "mobile" | nil    # nil == "mobile"
+
+-- again, feels crazy to have a class where every field is optional.
+---@class (exact) weapons_table
+---@field barrels? integer          # multi-barrel count (nil = 1)
+---@field flame_range? integer      # flamethrower jet length in tiles
+---@field targeting? _targetting
+---@field no_hits_friends? boolean  # bullets can only hit declared enemies
+---@field maneuver_tier? _maneuver_tier     # nil == "mobile"
+---@field cover_pen? integer        # degrees of cover ignored when this weapon fires at the player (cover.lua).
+
+---@type { [string]: weapons_table }
 local WEAPONS = {
     ---------------------------------------------------------------------------
     -- MULTI-BARREL WEAPONS
@@ -322,6 +351,12 @@ local WEAPONS = {
 --   syndrome  (string) syndrome syn_name
 ---------------------------------------------------------------------------
 
+---@class (exact) gas_effects
+---@field material string   # INORGANIC raw ID
+---@field color string      # descriptor_color_standard.txt ID
+---@field syndrome string   # syndrome syn_name
+
+---@type { [string]: gas_effects }
 local GAS_EFFECTS = {
     gas_nerve   = { material="GAS_NERVE",   color="WHITE",         syndrome="nerve gas poisoning"           },
     gas_blister = { material="GAS_BLISTER", color="BLACK",  	   syndrome="necrotic gas exposure"       },
@@ -341,45 +376,72 @@ M.WEAPONS     = WEAPONS
 M.GAS_EFFECTS = GAS_EFFECTS
 
 -- ammo.lua tables
+-- TODO consider making these read-only tables so other scripts can't clobber them.
+---@type { [string]: string }       # matinfo token string. ex: "INORGANIC:LEAD"
 M.BULLET_MATERIAL_OVERRIDE = {}  -- bullet ammo ID → matinfo token string
+---@type { [string]: integer }      # rounds per container
 M.MAGAZINE_CAPACITY        = {}
+---@type { [string]: string }       # projectile ammo ID spawned per shot
 M.BULLET_FOR_MAGAZINE      = {}
+---@type { [string]: integer }      # fortress/arena reload ticks (nil = default 200)
 M.RELOAD_PENALTY_TICKS     = {}
+---@type { [string]: integer }      # adventure reload ticks (nil = default 50)
 M.RELOAD_PENALTY_TICKS_ADV = {}
+---@type { [string]: { pellet: string, count: integer, cone_tan: number, } }
 M.SHELL_CONFIG             = {}
+---@type { [string]: true }         # single-shot shell behavior in ammo.lua
 M.SHOTGUN_SHELL_TYPES      = {}
+---@type { [string]: true }         # suppress "Reloading!" message on exhaustion
 M.SUPPRESS_RELOAD_MESSAGE  = {}
+---@type { [string]: true }         # bullets can only hit declared enemies
 M.NO_HITS_FRIENDS_WEAPONS  = {}
+---@type { [string]: integer }      # multi-barrel count
 M.MULTIBARREL_WEAPONS      = {}
 
 -- shotgun.lua tables
+---@type { [string]: true }         # skip in shotgun.lua
 M.AMMO_LUA_SHELLS  = {}   -- any ammo with capacity → skip in shotgun.lua
+---@type { [string]: { pellet: string, count: integer, cone_tan: number, } }
 M.SHOTGUN_CONFIG   = {}   -- same data as SHELL_CONFIG
+---@type { [string]: true }         # fires one copy per barrel from a multi-barrel weapon
 M.MULTIBARREL_SLUG = {}
 
 -- explode.lua table
+---@type { [string]: string }       # effect name key into GAS_EFFECTS or a named effect
 M.EFFECT_MAP = {}
 
 -- flamethrower.lua table
+---@type { [string]: integer }      # flamethrower jet length in tiles
 M.WEAPON_RANGES = {}
 
 -- targeting.lua tables
+---@type { [string]: true }
 M.SPRAY_WEAPONS   = {}
+---@type { [string]: true }
 M.AOE_WEAPONS     = {}
+---@type { [string]: integer }      # blast radius in Chebyshev tiles
 M.AOE_AMMO_RADIUS = {}
+---@type { [string]: true }         # penetrator round, seek ARMORED targets
 M.ANTI_ARMOR_AMMO = {}
+---@type { [string]: true }
 M.AMR_WEAPONS     = {}
 
 -- maneuver.lua tables (derived from weapon.maneuver_tier; "mobile" is the nil/default)
+---@type { [string]: true }
 M.AGGRESSIVE_WEAPONS     = {}
+---@type { [string]: true }
 M.HEAVY_WEAPONS          = {}
+---@type { [string]: true }
 M.DIRECT_SUPPORT_WEAPONS = {}
+---@type { [string]: true }
 M.SUPPRESSION_WEAPONS    = {}
 -- Note: anti_armor tier is identical to AMR_WEAPONS (targeting="amr"); no separate table needed.
 
 -- cover.lua table
+---@type { [string]: integer }      # degrees of cover ignored when this weapon fires
 M.COVER_PEN_WEAPONS = {}  -- weapon_id → degrees of cover ignored when this weapon fires
 
+---@type string, ammo_table
 for id, a in pairs(AMMO) do
     if a.capacity           then M.MAGAZINE_CAPACITY[id]        = a.capacity        end
     if a.bullet             then M.BULLET_FOR_MAGAZINE[id]      = a.bullet          end

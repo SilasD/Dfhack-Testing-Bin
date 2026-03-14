@@ -27,6 +27,35 @@ if S.reloading            == nil then S.reloading            = {} end
 if S.pellet_subtype_cache == nil then S.pellet_subtype_cache = {} end
 -- S.log_file is intentionally not persisted (file handles can't survive re-init)
 
+---@class (exact) ammo_spawn
+---@field bullet_id string              # not an id integer; ex: TODO
+---@field shell_cfg { pellet: string, count: integer, cone_tan: number, }
+---@field barrel_count integer
+---@field pellet_id? string
+---@field count? integer
+---@field cone_tan? number              # tangent half-angle of the cone in x/y only.
+---@field cur_x integer                 # firer's tile
+---@field cur_y integer
+---@field cur_z integer
+---@field target_x integer              # target's tile
+---@field target_y integer
+---@field target_z integer
+---@field velocity integer              # per df.projectile field
+---@field accel_x integer               # per df.projectile field
+---@field accel_y integer
+---@field accel_z integer
+---@field hit_rating integer            # per df.projectile field
+---@field hit_chance_modifier integer   # per df.projectile field
+---@field min_hit_distance integer      # per df.projectile field
+---@field bow_id df.item.id
+---@field firer_unit_id? df.unit.id
+---@field spec_target_unit df.unit.id   # which unit we're aming at
+---@field target_bp integer             # which body part we're aming at, presumably as raw body part index
+---@field mat_type integer
+---@field mat_idx integer
+---@field fall_threshold? integer       # maximum distance?
+---@field orig_speed number             # projectile speed in xy only
+
 ---------------------------------------------------------------------------
 -- CONFIG (loaded from config_gun.lua)
 ---------------------------------------------------------------------------
@@ -58,6 +87,7 @@ local BULLET_MATERIAL_OVERRIDE = GCfg.BULLET_MATERIAL_OVERRIDE
 local RELOAD_PENALTY_DEFAULT     = 200   -- fortress/arena: box/detachable magazines
 local RELOAD_PENALTY_DEFAULT_ADV = 50  -- adventure mode: box/detachable magazines
 
+---@return boolean
 local function is_adventure_mode()
     local ok, result = pcall(function()
         return df.global.gamemode == df.game_mode.ADVENTURE
@@ -65,6 +95,8 @@ local function is_adventure_mode()
     return ok and result
 end
 
+---@param sub_id string
+---@return integer
 local function get_reload_penalty(sub_id)
     if is_adventure_mode() then
         return RELOAD_PENALTY_TICKS_ADV[sub_id] or RELOAD_PENALTY_DEFAULT_ADV
@@ -103,6 +135,9 @@ local function log(fmt, ...)
     print("[ammo] " .. line)
     if S.log_file then
         S.log_file:write(line .. "\n")
+        -- TODO repeated flushes really slow down the game.  that's because flush is
+        --   synchronous; it can't return until the file has been updated on disk.
+        --   consider only enabling flush when you're seeing DF itself crash.
         S.log_file:flush()
     end
 end
@@ -136,12 +171,16 @@ local function count_table(t)
     return n
 end
 
+---@return nil
 local function cleanup_intercepted()
     if not S.enabled then return end
     pcall(function()
+        ---@type table<df.projectile.id, true>
         local live = {}
         for _, proj in utils.listpairs(df.global.world.projectiles.all) do
+            ---@cast proj df.projectile
             if proj and proj:getType() == df.projectile_type.Item then
+                ---@cast proj df.proj_itemst
                 live[proj.id] = true
             end
         end
@@ -154,15 +193,25 @@ local function cleanup_intercepted()
 end
 
 -- Returns true if item_id is still owned by an active proj_itemst.
+---@nodiscard
+---@param item_id df.item.id
+---@return boolean
 local function item_is_projectile(item_id)
-    local proj_list = df.global.world.projectiles
-    if proj_list then
-        for _, proj in ipairs(proj_list.all) do
-            if proj.item and proj.item.id == item_id then
-                return true
-            end
+    local funcname = "item_is_projectile:"
+    for link,proj in utils.listpairs(df.global.world.projectiles.all) do
+        log("%s listpairs returned %s, %s", funcname, tostring(link), tostring(proj))
+        log("%s this projectile's id == %d, getType() == %d", funcname, proj and proj.id or -1, proj and proj:getType() or -1)
+        ---@cast link df.proj_list_link
+        ---@cast proj df.projectile
+        if proj and proj:getType() == df.projectile_type.Item
+            ---@cast proj df.proj_itemst
+            and proj.item and proj.item.id == item_id
+        then
+            log("%s this projectile is an item and the item.id matches the requested item_id. returning true", funcname)
+            return true
         end
     end
+    log("%s no projectile was found that matches the requested item_id. returning false", funcname)
     return false
 end
 
@@ -182,10 +231,15 @@ local function find_firer_id(bow_id)
 end
 
 -- Find the quiver in a unit's inventory.
+---@nodiscard
+---@param unit df.unit
+---@return df.item_quiverst?
 local function get_quiver(unit)
     for _, inv_item in ipairs(unit.inventory) do
-        if inv_item.item:getType() == df.item_type.QUIVER then
-            return inv_item.item
+        local item = inv_item.item
+        if item:getType() == df.item_type.QUIVER then
+            ---@cast item df.item_quiverst
+            return item
         end
     end
     return nil
@@ -193,13 +247,22 @@ end
 
 -- Find the first ammo stack inside a quiver whose subtype and material match.
 -- Quiver contains items via CONTAINS_ITEM general_refs.
+---@nodiscard
+---@param quiver df.item
+---@param sub integer
+---@param mat_t integer
+---@param mat_i integer
+---@return df.item_ammost?
 local function find_mag_stack_in_quiver(quiver, sub, mat_t, mat_i)
     local found = nil
     pcall(function()
         for _, ref in ipairs(quiver.general_refs) do
+        -- TODO why not use dfhack.items.getContainedItems(container) ?
             if ref:getType() == df.general_ref_type.CONTAINS_ITEM then
+                ---@cast ref df.general_ref_contains_itemst
                 local c = df.item.find(ref.item_id)
                 if c and c:getType() == df.item_type.AMMO
+                    ---@cast c df.item_ammost
                       and c:getSubtype() == sub
                       and c.mat_type == mat_t
                       and c.mat_index == mat_i then
@@ -215,6 +278,13 @@ end
 -- Find matching ammo stack anywhere on a unit: quiver, direct inventory, or any
 -- container they're carrying (bag, backpack, etc.). Excludes exclude_id so we
 -- never accidentally match the projectile item itself.
+---@nodiscard
+---@param unit df.unit
+---@param sub integer
+---@param mat_t integer
+---@param mat_i integer
+---@param exclude_id df.item.id
+---@return df.item_ammost?
 local function find_mag_stack_on_unit(unit, sub, mat_t, mat_i, exclude_id)
     local found = nil
     pcall(function()
@@ -223,6 +293,7 @@ local function find_mag_stack_on_unit(unit, sub, mat_t, mat_i, exclude_id)
             if it and it.id ~= exclude_id then
                 -- Direct ammo item in inventory
                 if it:getType() == df.item_type.AMMO
+                    ---@cast it df.item_ammost
                       and it:getSubtype() == sub
                       and it.mat_type == mat_t
                       and it.mat_index == mat_i then
@@ -242,6 +313,9 @@ local function find_mag_stack_on_unit(unit, sub, mat_t, mat_i, exclude_id)
 end
 
 -- True if unit is the player-controlled adventurer.
+---@nodiscard
+---@param unit df.unit
+---@return boolean
 local function is_player_unit(unit)
     local adv = dfhack.world.getAdventurer()
     return adv ~= nil and adv.id == unit.id
@@ -251,6 +325,13 @@ end
 -- sub_idx/mat_t/mat_i: when provided, the next ammo stack in the quiver is
 -- temporarily zeroed so DF's combat AI won't queue ShootRangedWeapon during the
 -- reload window, allowing setPathGoal(ArcherReposition) to execute naturally.
+---@param round_key string
+---@param firer_unit_id df.unit.id
+---@param sub_id string         # ammo subtype index
+---@param sub_idx integer
+---@param mat_t integer
+---@param mat_i integer
+---@return nil
 local function apply_reload_penalty(round_key, firer_unit_id, sub_id, sub_idx, mat_t, mat_i)
     if not sub_id then return end
     local penalty = get_reload_penalty(sub_id)
@@ -262,7 +343,7 @@ local function apply_reload_penalty(round_key, firer_unit_id, sub_id, sub_idx, m
     -- Close the 1-tick gap before maneuver.lua's repeat-util callback runs.
     -- Prevents the AI from queuing a new action in the first tick of the reload window.
     pcall(function()
-        if not dfhack.units.isPlayerControlled(firer) then
+        if not is_player_unit(firer) then
             firer.counters.think_counter = math.max(2, firer.counters.think_counter)
         end
     end)
@@ -297,16 +378,22 @@ local function apply_reload_penalty(round_key, firer_unit_id, sub_id, sub_idx, m
     end
 
     -- Notify maneuver.lua so it can start repositioning this unit.
+    ---@diagnostic disable-next-line: undefined-field
     if _G.__maneuver and _G.__maneuver.on_reload_start then
+        ---@diagnostic disable-next-line: undefined-field
         _G.__maneuver.on_reload_start(firer_unit_id, round_key, until_frame)
     end
 end
 
 
 -- Cached lookup: matinfo token string → { mat_type, mat_idx }.
+---@type [ integer, integer ][]
 local bullet_mat_override_cache = {}
+---@param token string      # a matinfo descriptor
+---@return integer?, integer?
 local function resolve_mat_override(token)
     if bullet_mat_override_cache[token] then
+        ---@diagnostic disable-next-line redundant-return-value
         return table.unpack(bullet_mat_override_cache[token])
     end
     local mi = dfhack.matinfo.find(token)
@@ -318,6 +405,7 @@ local function resolve_mat_override(token)
 end
 
 -- Cached lookup: bullet ID string → ammo subtype index.
+---@return integer | -1     # ammo subtype aka index into itemdefs.ammo
 local function get_bullet_subtype(bullet_id)
     if S.bullet_subtype_cache[bullet_id] then
         return S.bullet_subtype_cache[bullet_id]
@@ -334,9 +422,12 @@ local function get_bullet_subtype(bullet_id)
 end
 
 -- Returns barrel count from the weapon that fired this shot, or 1.
+---@param bow_id df.item.id
+---@return integer
 local function get_barrel_count(bow_id)
     if bow_id < 0 then return 1 end
     local bow = df.item.find(bow_id)
+    ---@cast bow df.item_weaponst?
     if not bow then return 1 end
     local ok, weapon_id = pcall(function()
         return dfhack.items.getSubtypeDef(df.item_type.WEAPON, bow:getSubtype()).id
@@ -348,9 +439,12 @@ end
 -- Returns true if bullets from this weapon should get hits_friends=true,
 -- meaning they can hit neutrals and allies in the line of fire.
 -- Weapons in NO_HITS_FRIENDS_WEAPONS are excluded (enemies only).
+---@param bow_id df.item.id
+---@return boolean
 local function bullet_hits_friends(bow_id)
     if bow_id < 0 then return true end
     local bow = df.item.find(bow_id)
+    ---@cast bow df.item_weaponst?
     if not bow then return true end
     local ok, weapon_id = pcall(function()
         return dfhack.items.getSubtypeDef(df.item_type.WEAPON, bow:getSubtype()).id
@@ -360,6 +454,8 @@ local function bullet_hits_friends(bow_id)
 end
 
 -- Cached lookup: pellet ID string → ammo subtype index.
+---@param pellet_id string
+---@return integer | -1
 local function get_pellet_subtype(pellet_id)
     if S.pellet_subtype_cache[pellet_id] then
         return S.pellet_subtype_cache[pellet_id]
@@ -380,6 +476,14 @@ end
 -- ammo.lua owns SHOT/FLECHETTE/SLUG magazine behavior; shotgun.lua owns SHELL4.
 ---------------------------------------------------------------------------
 
+---@param cx integer
+---@param cy integer
+---@param tx integer
+---@param ty integer
+---@param tz integer
+---@param count integer
+---@param cone_tan number
+---@return df.coord[]
 local function compute_spread(cx, cy, tx, ty, tz, count, cone_tan)
     local dx, dy = tx - cx, ty - cy
     local range  = math.sqrt(dx * dx + dy * dy)
@@ -396,6 +500,8 @@ local function compute_spread(cx, cy, tx, ty, tz, count, cone_tan)
     return targets
 end
 
+---@param spawn ammo_spawn
+---@return nil
 local function launch_pellets(spawn)
     local pellet_idx = get_pellet_subtype(spawn.pellet_id)
     log("[ammo/shell] launch_pellets: %s -> subtype_idx=%d count=%d barrel_count=%d",
@@ -485,6 +591,7 @@ local function launch_pellets(spawn)
     -- spread tiles rarely pass within 0.5 tiles of a nearby neutral. Pre-assignment
     -- guarantees each non-allied unit in the cone gets at least one pellet aimed
     -- directly at their tile with spec_target_unit set.
+    ---@type { id: df.unit.id, pos: df.coord }[]
     local assignments = {}  -- targets[] index → { id, pos }
     for _, u in ipairs(cone_units) do
         local ux = u.pos.x - cx
@@ -613,6 +720,13 @@ end
 
 -- Consume `count` extra ammo from the firer's inventory (for extra barrels).
 -- Reuses ammo.lua's existing inventory-search functions.
+---@param firer_id df.unit.id
+---@param sub_idx integer
+---@param mat_t integer
+---@param mat_i integer
+---@param exclude_id df.item.id
+---@param count integer
+---@return nil
 local function consume_extra_ammo(firer_id, sub_idx, mat_t, mat_i, exclude_id, count)
     local firer = df.unit.find(firer_id)
     if not firer or dfhack.units.isDead(firer) then
@@ -633,6 +747,7 @@ local function consume_extra_ammo(firer_id, sub_idx, mat_t, mat_i, exclude_id, c
         log("[ammo/shell] consume_extra_ammo: no stack found sub=%d mat=%d/%d", sub_idx, mat_t, mat_i)
         return
     end
+    ---@cast stack df.item_ammost
 
     local sz = 0
     pcall(function() sz = stack:getStackSize() end)
@@ -652,6 +767,7 @@ end
 -- `spawn` is a plain data table captured on the magazine's first movement tick.
 -- Bullet creation is deferred to a timeout callback so we never modify the
 -- projectile list while DF is iterating it.
+---@param spawn ammo_spawn
 local function launch_bullet(spawn)
     local bullet_id = spawn.bullet_id
     if not bullet_id then
@@ -697,7 +813,8 @@ local function launch_bullet(spawn)
     local ok1, err1 = pcall(function()
         local items = dfhack.items.createItem(
             creator, df.item_type.AMMO, bullet_idx, use_mat_type, use_mat_idx)
-        bullet_item = items and items[1]
+        bullet_item = items and #items > 0 and items[1]
+        ---@cast bullet_item df.item_ammost
     end)
     if not ok1 then
         log("launch_bullet: createItem ERROR - %s", tostring(err1))
@@ -723,6 +840,7 @@ local function launch_bullet(spawn)
     end
 
     -- Step 3: make projectile
+    ---@type df.proj_itemst
     local bullet_proj
     local ok3, err3 = pcall(function()
         bullet_proj = dfhack.items.makeProjectile(bullet_item)
@@ -817,10 +935,24 @@ local function launch_bullet(spawn)
         spawn.firer_unit_id, spawn.spec_target_unit, spawn.target_bp, tostring(hf))
 end
 
+---@class (exact) try_return_info
+---@field item_id df.item.id        # the flying magazine item
+---@field firer_id df.unit.id       # unit who fired
+---@field remaining integer         # pre-computed rounds left (decremented at shot time in on_proj_move)
+---@field sub integer               # ammo subtype index
+---@field mat_t integer             # mat_type
+---@field mat_i integer             # mat_index
+---@field origin_pos df.coord       # fallback ground position
+---@field sub_id string             # ammo subtype definition id
+---@field firer_is_player? boolean
+---@field round_key? string
+
 ---------------------------------------------------------------------------
 -- RETURN ITEM TO SHOOTER
 ---------------------------------------------------------------------------
 
+---@param info try_return_info
+---@param item df.item
 local function return_item(info, item)
     local firer = info.firer_id >= 0 and df.unit.find(info.firer_id) or nil
 
@@ -865,6 +997,8 @@ end
 -- Strategy: increment the existing quiver stack by 1 and destroy the landed magazine
 -- item, so no new stack appears.  On the last shot (remaining==0) we skip the
 -- increment — one physical magazine is consumed from the quiver stack naturally.
+---@param info try_return_info
+---@param attempt integer
 local function try_return(info, attempt)
     if not S.enabled then return end
 
@@ -972,7 +1106,12 @@ end
 -- PROJECTILE TRACKING
 ---------------------------------------------------------------------------
 
+---@param projectile df.projectile
 local function on_proj_move(projectile)
+    if projectile:getType() ~= df.projectile_type.Item then
+        log("on_proj_move: proj_id=%d the projectile is a Unit or a Magic, not an Item", projectile.id)
+        return
+    end
     local item = projectile.item
     if not item then
         log("on_proj_move: proj_id=%d no item", projectile.id)
@@ -981,6 +1120,7 @@ local function on_proj_move(projectile)
 
     -- Skip non-ammo projectiles silently (thrown rocks, enemy bolts, etc.)
     if item:getType() ~= df.item_type.AMMO then return end
+    ---@cast item df.item_ammost
 
     local ok, sub_id = pcall(function()
         return dfhack.items.getSubtypeDef(df.item_type.AMMO, item:getSubtype()).id
