@@ -1,3 +1,4 @@
+---@diagnostic disable
 -- building.lua
 -- Converts NPC site building materials on map load:
 --   hardwood logs -> earthenware bricks

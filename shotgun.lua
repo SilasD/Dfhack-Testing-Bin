@@ -163,17 +163,11 @@ end
 ---@param bow_id df.item.id
 ---@return df.unit.id | -1
 local function find_firer_id(bow_id)
-    if bow_id < 0 then return -1 end
-    for _, unit in ipairs(df.global.world.units.active) do
-        if dfhack.units.isActive(unit) and not dfhack.units.isDead(unit) then
-            for _, inv_item in ipairs(unit.inventory) do
-                if inv_item.item.id == bow_id then
-                    return unit.id
-                end
-            end
-        end
-    end
-    return -1
+    local item = df.item.find(bow_id)
+    local gref = item and dfhack.items.getGeneralRef(item, df.general_ref_type.UNIT_HOLDER) or nil
+    local unit = gref and gref:getUnit()
+    local unit_id = unit and unit.id or -1
+    return unit_id
 end
 
 -- Cached ammo subtype index lookup by raw ID string.
@@ -821,6 +815,7 @@ local function enable()
     S.enabled       = true
     S.intercepted   = {}
     S.subtype_cache = {}
+    find_firer_id__cache = {}
     print("[shotgun] Enabled — SHOT/FLECHETTE fire pellet cones; canister handled by ammo.lua; double-barrels fire twice")
 end
 
@@ -834,6 +829,7 @@ local function disable()
     S.enabled     = false
     S.intercepted = {}
     S.subtype_cache = {}
+    find_firer_id__cache = {}
     print("[shotgun] Disabled")
     S.DEBUG = false
 end

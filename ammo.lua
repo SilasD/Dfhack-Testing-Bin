@@ -215,7 +215,11 @@ local function item_is_projectile(item_id)
     return false
 end
 
+--[[  very slow code
 -- Find the ID of the unit currently holding the weapon with the given item ID.
+---@nodiscard
+---@param bow_id df.item.id
+---@return df.unit.id | -1
 local function find_firer_id(bow_id)
     if bow_id < 0 then return -1 end
     for _, unit in ipairs(df.global.world.units.active) do
@@ -228,6 +232,19 @@ local function find_firer_id(bow_id)
         end
     end
     return -1
+end
+]]
+
+-- Find the ID of the unit currently holding the weapon with the given item ID.
+---@nodiscard
+---@param bow_id df.item.id
+---@return df.unit.id | -1
+local function find_firer_id(bow_id)
+    local item = df.item.find(bow_id)
+    local gref = item and dfhack.items.getGeneralRef(item, df.general_ref_type.UNIT_HOLDER) or nil
+    local unit = gref and gref:getUnit()
+    local unit_id = unit and unit.id or -1
+    return unit_id
 end
 
 -- Find the quiver in a unit's inventory.
