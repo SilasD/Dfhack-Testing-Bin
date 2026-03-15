@@ -5,6 +5,8 @@
 --
 -- DFHack tiletype reference: https://github.com/DFHack/dfhack/blob/master/library/TileTypes.cpp
 
+profile = true; myprofiler = dfhack.script_environment("myprofiler"); if profile then myprofiler.start(); end
+
 local CONCRETE_TOKEN = "INORGANIC:CONCRETE"
 local EARTHENWARE_TOKEN = "INORGANIC:CERAMIC_EARTHENWARE"
 local STONEWARE_TOKEN = "INORGANIC:CERAMIC_STONEWARE"
@@ -1890,4 +1892,11 @@ elseif cmd == "debug" then
     log("Debug " .. (S.debug and "ON" or "OFF"))
 else
     log("Usage: building [enable|force|inspect [r]|diagwalls [r]|disable|status|debug [on|off]]")
+end
+
+myprofiler.stop()
+if profile and cmd == "enable" then
+    myprofiler.generate(dfhack.current_script_name(), "-enable-pass0")
+elseif profile and cmd == "force" then
+    myprofiler.generate(dfhack.current_script_name(), "-force-pass0")
 end
