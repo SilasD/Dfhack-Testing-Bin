@@ -1984,7 +1984,7 @@ local function inspect_tiles(radius)
                     local shape_str = tostring(df.tiletype_shape_basic[shape_basic] or shape_basic)
                     if shape_str ~= "Open" and shape_str ~= "Floor" and shape_str ~= "None" then
                         local mat_str = tostring(df.tiletype_material[attrs.material] or attrs.material)
-                        local name = tostring(df.tiletype[tt] or "tt_" .. tostring(tt))
+                        local name = tostring(df.tiletype[tt] or ("tt_" .. tostring(tt)))
                         local bld = block.occupancy[lx][ly].building
                         local outside = block.designation[lx][ly].outside
                         local c = existing[key_xyz(x, y, z)]
