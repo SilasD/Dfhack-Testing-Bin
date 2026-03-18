@@ -7,6 +7,10 @@
 
 profile = true; myprofiler = dfhack.script_environment("myprofiler"); if profile then myprofiler.start(); end
 
+local verify_init = false    -- debugging: verify that the rewritten initialization completely matches the original initialization.
+
+local Sf = string.format
+
 local CONCRETE_TOKEN = "INORGANIC:CONCRETE"
 local EARTHENWARE_TOKEN = "INORGANIC:CERAMIC_EARTHENWARE"
 local STONEWARE_TOKEN = "INORGANIC:CERAMIC_STONEWARE"
@@ -35,8 +39,11 @@ local PLYWOOD_MAT_TYPE
 local PLYWOOD_MAT_INDEX
 -- Maps LRUD connection suffix → ConstructedWall<suffix> tiletype index.
 -- Used to preserve connection direction when rewriting stone wall tiles.
+--   used only in stone_constr_tt_cache()
 local constructed_wall_by_suffix = (function()
     local t = {}
+    local oldt
+  if verify_init then       -- OLD CODE
     local constr_mat = df.tiletype_material.CONSTRUCTION
     for i = 0, 65535 do
         local name = df.tiletype[i]
@@ -48,12 +55,52 @@ local constructed_wall_by_suffix = (function()
             end
         end
     end
+    local function count(p) local c = 0; for k in pairs(p) do c = c + 1; end; return c; end
+    assert(count(t) == 11, Sf("count(t) == %s", count(t)))
+    oldt = t
+  end       -- END OLD CODE
+    t = {}
+    local name = "ConstructedWall"
+    for _,L in ipairs({'', 'L'}) do     -- note: to get the indices with '2's in their name, add terms 'L2', 'R2', etc.
+        for _,R in ipairs({'', 'R'}) do
+            for _,U in ipairs({'', 'U'}) do
+                for _,D in ipairs({'', 'D'}) do
+                  if true then
+                    local suffix = L .. R .. U .. D
+                    t[suffix] = df.tiletype[name .. suffix]
+                  else
+                    local suffix = L .. R .. U .. D
+                    local name = name .. suffix
+                    local i = df.tiletype[name]
+                    local attrs = i and df.tiletype.attrs[i]
+                    if i and attrs and attrs.material == df.tiletype_material.CONSTRUCTION then
+                        t[suffix] = i
+                    end
+                  end
+                end
+            end
+        end
+    end
+    if verify_init then     -- TEST CODE
+        local function count(p) local c = 0; for k in pairs(p) do c = c + 1; end; return c; end
+        assert(count(t) == 11, Sf("count(t) == %s", count(t)))
+    end     -- END TEST CODE
+    if oldt then        -- TEST OLD CODE
+        local function count(p) local c = 0; for k in pairs(p) do c = c + 1; end; return c; end
+        assert(count(t) == 11, Sf("count(t) == %s", count(t)))
+        assert(count(t) == count(oldt), Sf("count(t) ~= count(oldt), %s ~= %s)", count(t), count(oldt)))
+        local function same(p,q) for k in pairs(p) do assert(p[k] == q[k], string.format("p[%s] ~= q[%s]  %s ~= %s",k,k,p[k],q[k])); end; return true; end
+        assert(same(t, oldt), Sf("not same(t,oldt)"))
+    end     -- END TEST OLD CODE
     return t
 end)()
 
 -- Maps LRUD connection suffix → ConstructedFortification<suffix> tiletype index.
+-- used in main function
 local constructed_fortification_by_suffix = (function()
     local t = {}
+    local oldt
+  if verify_init then       -- OLD CODE
     local constr_mat = df.tiletype_material.CONSTRUCTION
     for i = 0, 65535 do
         local name = df.tiletype[i]
@@ -65,6 +112,16 @@ local constructed_fortification_by_suffix = (function()
             end
         end
     end
+    oldt = t
+  end       -- END OLD CODE
+    t[""] = df.tiletype.ConstructedFortification
+    if oldt then        -- TEST OLD CODE
+        local function count(p) local c = 0; for k in pairs(p) do c = c + 1; end; return c; end
+        local function same(p,q) for k in pairs(p) do assert(p[k] == q[k], string.format("p[%s] ~= q[%s]  %s ~= %s",k,k,p[k],q[k])); end; return true; end
+        assert(count(t) == 1, Sf("count(t) == %s", count(t)))
+        assert(count(t) == count(oldt), Sf("count(t) ~= count(oldt), %s ~= %s)", count(t), count(oldt)))
+        assert(same(t, oldt), Sf("not same(t,oldt)"))
+    end     -- END TEST OLD CODE
     return t
 end)()
 
@@ -76,6 +133,7 @@ end)()
 -- ──────────────────────────────────────────────────────────────────────────────
 local STONE_CONSTR_RULES  -- defined after constructs (moved there)
 
+if verify_init then     -- OLD CODE
 local CONSTRUCTED_RAMP_TT = (function()
     local constr_mat = df.tiletype_material.CONSTRUCTION
     for i = 0, 65535 do
@@ -87,7 +145,11 @@ local CONSTRUCTED_RAMP_TT = (function()
     end
     return nil
 end)()
+assert(CONSTRUCTED_RAMP_TT == df.tiletype.ConstructedRamp)
+end     -- END OLD CODE
+CONSTRUCTED_RAMP_TT = df.tiletype.ConstructedRamp
 
+if verify_init then     -- OLD CODE
 local CONSTRUCTED_FLOOR_TT = (function()
     local constr_mat = df.tiletype_material.CONSTRUCTION
     for i = 0, 65535 do
@@ -99,7 +161,11 @@ local CONSTRUCTED_FLOOR_TT = (function()
     end
     return nil
 end)()
+assert(CONSTRUCTED_FLOOR_TT == df.tiletype.ConstructedFloor)
+end     -- END OLD CODE
+CONSTRUCTED_FLOOR_TT = df.tiletype.ConstructedFloor
 
+if verify_init then     -- OLD CODE
 local CONSTRUCTED_PILLAR_TT = (function()
     local constr_mat = df.tiletype_material.CONSTRUCTION
     for i = 0, 65535 do
@@ -111,7 +177,11 @@ local CONSTRUCTED_PILLAR_TT = (function()
     end
     return nil
 end)()
+assert(CONSTRUCTED_PILLAR_TT == df.tiletype.ConstructedPillar)
+end     -- END OLD CODE
+CONSTRUCTED_PILLAR_TT = df.tiletype.ConstructedPillar
 
+if verify_init then     -- OLD CODE
 local CONSTRUCTED_WALL_TT = (function()
     local constr_mat = df.tiletype_material.CONSTRUCTION
 
@@ -143,6 +213,10 @@ local CONSTRUCTED_WALL_TT = (function()
     end
     return nil
 end)()
+assert(CONSTRUCTED_WALL_TT == df.tiletype.ConstructedWallLRUD)
+end     -- END OLD CODE
+CONSTRUCTED_WALL_TT = df.tiletype.ConstructedWallLRUD
+
 
 STONE_CONSTR_RULES = { -- assigned here; cache built immediately after
     { pattern = "WallSmooth",   inside_only = false, target_fn = function(name)
@@ -161,11 +235,14 @@ STONE_CONSTR_RULES = { -- assigned here; cache built immediately after
     end },
 }
 
+
 -- Precomputed per-tiletype lookup built from STONE_CONSTR_RULES.
 -- Avoids all string operations in the Pass 2 hot path: one table lookup per tile.
 -- Value: {target=tiletype_index_or_nil, inside_only=bool}, or nil if not a candidate.
 local stone_constr_tt_cache = (function()
     local t = {}
+    local oldt
+  if verify_init then       -- OLD CODE
     local constr_mat = df.tiletype_material.CONSTRUCTION
     for tt = 0, 65535 do
         local name = tostring(df.tiletype[tt] or "")
@@ -183,8 +260,73 @@ local stone_constr_tt_cache = (function()
             end
         end
     end
+    local function count(p) local c = 0; for k in pairs(p) do c = c + 1; end; return c; end
+    assert(count(t) == 148, Sf("count(t) == %s", count(t)))
+    oldt = t
+  end       -- END OLD CODE
+    t = {}
+    for _,Prefix in ipairs({"Stone", "Lava", "Mineral", "Feature"}) do
+        local name
+        name = Prefix .. "Fortification"; rule = STONE_CONSTR_RULES[2]
+        t[df.tiletype[name]] = { target = rule.target_fn(name), inside_only = rule.inside_only }
+        name = Prefix .. "Pillar"; rule = STONE_CONSTR_RULES[3]
+        t[df.tiletype[name]] = { target = rule.target_fn(name), inside_only = rule.inside_only }
+        name = Prefix .. "Ramp"; rule = STONE_CONSTR_RULES[4]
+        t[df.tiletype[name]] = { target = rule.target_fn(name), inside_only = rule.inside_only }
+
+        name = Prefix .. "WallSmooth"; rule = STONE_CONSTR_RULES[1]
+        for _,L in ipairs({'', 'L', 'L2'}) do
+            for _,R in ipairs({'', 'R', 'R2'}) do
+                for _,U in ipairs({'', 'U', 'U2'}) do
+                    for _,D in ipairs({'', 'D', 'D2'}) do
+                        local suffix = L .. R .. U .. D
+                        local name = name .. suffix
+                        local i = df.tiletype[name]
+                        if i then
+                            t[i] = { target = rule.target_fn(name), inside_only = rule.inside_only }
+                        end
+                    end
+                end
+            end
+        end
+        name = Prefix .. "RampTrack"; rule = STONE_CONSTR_RULES[4]
+        for _,N in ipairs({'', 'N'}) do
+            for _,S in ipairs({'', 'S'}) do
+                for _,E in ipairs({'', 'E'}) do
+                    for _,W in ipairs({'', 'W'}) do
+                        local suffix = N .. S .. E .. W
+                        local name = name .. suffix
+                        local i = df.tiletype[name]
+                        if i then
+                            t[i] = { target = rule.target_fn(name), inside_only = rule.inside_only }
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if verify_init then     -- TEST CODE
+        local function count(p) local c = 0; for k in pairs(p) do c = c + 1; end; return c; end
+        assert(count(t) == 148, Sf("count(t) == %s", count(t)))
+    end     -- END TEST CODE
+    if oldt then        -- TEST OLD CODE
+        local function count(p) local c = 0; for k in pairs(p) do c = c + 1; end; return c; end
+        assert(count(t) == count(oldt), Sf("count(t) ~= count(oldt), %s ~= %s)", count(t), count(oldt)))
+        local function same(p,q)
+            for k in pairs(p) do
+                assert(p[k].target == q[k].target, Sf("p[%s].target ~= q[%s].target  %s ~= %s",k,k,p[k].target,q[k].target))
+                assert(p[k].rule == q[k].rule, Sf("p[%s].rule ~= q[%s].rule  %s ~= %s",k,k,p[k].rule,q[k].rule))
+            end; return true
+        end
+        assert(same(t, oldt), Sf("not same(t,oldt)"))
+    end     -- END TEST OLD CODE
     return t
 end)()
+
+do -- TODO temp for testing finding startup materials.
+  myprofiler.stop(); if profile then myprofiler.generate(dfhack.current_script_name(), "-startup-pass1"); end
+  return
+end
 
 local S = rawget(_G, "__building_state")
 if not S then
@@ -1269,6 +1411,7 @@ local function convert_map_constructions(policy, force)
                             cf.pos.x = wx; cf.pos.y = wy; cf.pos.z = wz
                             cf.mat_type  = CONCRETE_MAT_TYPE
                             cf.mat_index = CONCRETE_MAT_INDEX
+                            ---@diagnostic disable-next-line: assign-type-mismatch
                             cf.original_tile = -1  -- prevents roads.lua from reclassifying as asphalt road
                             cf.item_type = df.item_type.BLOCKS
                             if dfhack.constructions.insert(cf) then

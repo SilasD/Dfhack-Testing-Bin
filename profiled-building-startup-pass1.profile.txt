@@ -1,0 +1,294 @@
+Lua Profile output created by profiler.lua. Copyright Pepperfish 2002+
+
+------------------- L::<function: 000001860093EF30>@...quamous_Broken_World (24)/scripts_modactive/building.lua:242 -------------------
+Sample count:             21303
+Sample count in children:   176
+Time spend total:         0.136s
+Time spent in children:   0.001s
+Time spent in profiler:   0.000s
+Time spent in self:       0.135s
+Time spent per sample:    0.000006s/sample
+Time spent in self per sample: 0.000006s/sample
+
+Child L:local:count@...quamous_Broken_World (24)/scripts_modactive/building.lua:313 sampled     26 times. Took 0.000s
+Child L:field:target_fn@...quamous_Broken_World (24)/scripts_modactive/building.lua:233 sampled      6 times. Took 0.000s
+Child L:local:count@...quamous_Broken_World (24)/scripts_modactive/building.lua:309 sampled     12 times. Took 0.000s
+Child L:field:target_fn@...quamous_Broken_World (24)/scripts_modactive/building.lua:222 sampled     13 times. Took 0.001s
+Child L:local:same@...quamous_Broken_World (24)/scripts_modactive/building.lua:315 sampled    107 times. Took 0.000s
+Child L:local:count@...quamous_Broken_World (24)/scripts_modactive/building.lua:263 sampled     12 times. Took 0.000s
+   679 sampled in line 247
+  4777 sampled in line 248
+  2738 sampled in line 249
+  2050 sampled in line 250
+  5462 sampled in line 251
+  4752 sampled in line 252
+   678 sampled in line 253
+    23 sampled in line 254
+    37 sampled in line 255
+    11 sampled in line 256
+     1 sampled in line 268
+     1 sampled in line 272
+     1 sampled in line 274
+     1 sampled in line 278
+     1 sampled in line 279
+     4 sampled in line 280
+    17 sampled in line 281
+    24 sampled in line 282
+     5 sampled in line 283
+     8 sampled in line 284
+     5 sampled in line 285
+     6 sampled in line 286
+     2 sampled in line 294
+     3 sampled in line 295
+     2 sampled in line 296
+     2 sampled in line 297
+     3 sampled in line 298
+     1 sampled in line 299
+     8 sampled in line 301
+     1 sampled in line 321
+
+------------------- L::<function: 0000018601B63D60>@...quamous_Broken_World (24)/scripts_modactive/building.lua:100 -------------------
+Sample count:              6172
+Sample count in children:     1
+Time spend total:         0.039s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.039s
+Time spent per sample:    0.000006s/sample
+Time spent in self per sample: 0.000006s/sample
+
+Child L:local:count@...quamous_Broken_World (24)/scripts_modactive/building.lua:119 sampled      1 times. Took 0.000s
+     2 sampled in line 105
+  2039 sampled in line 106
+  2086 sampled in line 107
+  2040 sampled in line 108
+     4 sampled in line 109
+     1 sampled in line 122
+
+------------------- L::<function: 00000186020D53E0>@...quamous_Broken_World (24)/scripts_modactive/building.lua:43 -------------------
+Sample count:              6176
+Sample count in children:     8
+Time spend total:         0.030s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.030s
+Time spent per sample:    0.000005s/sample
+Time spent in self per sample: 0.000005s/sample
+
+Child L:local:count@...quamous_Broken_World (24)/scripts_modactive/building.lua:89 sampled      2 times. Took 0.000s
+Child L:local:same@...quamous_Broken_World (24)/scripts_modactive/building.lua:92 sampled      5 times. Took 0.000s
+Child L:local:count@...quamous_Broken_World (24)/scripts_modactive/building.lua:85 sampled      1 times. Took 0.000s
+     1 sampled in line 48
+  2041 sampled in line 49
+  2098 sampled in line 50
+  2027 sampled in line 51
+     3 sampled in line 52
+     1 sampled in line 62
+     1 sampled in line 65
+     1 sampled in line 67
+     1 sampled in line 70
+     1 sampled in line 86
+     1 sampled in line 91
+
+------------------- L::<function: 000001863FF3DDD0>@...quamous_Broken_World (24)/scripts_modactive/building.lua:185 -------------------
+Sample count:                63
+Sample count in children:     0
+Time spend total:         0.001s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.001s
+Time spent per sample:    0.000016s/sample
+Time spent in self per sample: 0.000016s/sample
+     1 sampled in line 190
+     4 sampled in line 191
+    58 sampled in line 192
+
+------------------- L::<function: 000001863FF39BD0>@...quamous_Broken_World (24)/scripts_modactive/building.lua:137 -------------------
+Sample count:                67
+Sample count in children:     0
+Time spend total:         0.001s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.001s
+Time spent per sample:    0.000015s/sample
+Time spent in self per sample: 0.000015s/sample
+     2 sampled in line 140
+    60 sampled in line 141
+     5 sampled in line 142
+
+------------------- L:field:target_fn@...quamous_Broken_World (24)/scripts_modactive/building.lua:222 -------------------
+Sample count:                13
+Sample count in children:     0
+Time spend total:         0.001s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.001s
+Time spent per sample:    0.000077s/sample
+Time spent in self per sample: 0.000077s/sample
+     6 sampled in line 223
+     7 sampled in line 224
+
+------------------- L:local:count@...quamous_Broken_World (24)/scripts_modactive/building.lua:313 -------------------
+Sample count:                26
+Sample count in children:     0
+Time spend total:         0.000s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.000s
+Time spent per sample:    0.000000s/sample
+Time spent in self per sample: 0.000000s/sample
+    26 sampled in line 313
+
+------------------- L:local:count@...quamous_Broken_World (24)/scripts_modactive/building.lua:89 -------------------
+Sample count:                 2
+Sample count in children:     0
+Time spend total:         0.000s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.000s
+Time spent per sample:    0.000000s/sample
+Time spent in self per sample: 0.000000s/sample
+     2 sampled in line 89
+
+------------------- L:local:count@...quamous_Broken_World (24)/scripts_modactive/building.lua:263 -------------------
+Sample count:                12
+Sample count in children:     0
+Time spend total:         0.000s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.000s
+Time spent per sample:    0.000000s/sample
+Time spent in self per sample: 0.000000s/sample
+    12 sampled in line 263
+
+------------------- L:local:same@...quamous_Broken_World (24)/scripts_modactive/building.lua:92 -------------------
+Sample count:                 5
+Sample count in children:     0
+Time spend total:         0.000s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.000s
+Time spent per sample:    0.000000s/sample
+Time spent in self per sample: 0.000000s/sample
+     5 sampled in line 92
+
+------------------- L::<function: 000001867DFF93B0>@C:\GAMES\DWARF FORTRESS\BROKEN WORLD\hack\lua\dfhack.lua:1053 -------------------
+Sample count:                 0
+Sample count in children: 34092
+Time spend total:         0.207s
+Time spent in children:   0.207s
+Time spent in profiler:   0.000s
+Time spent in self:       0.000s
+Time spent per sample:    0.000006s/sample
+Time spent in self per sample: 0.000000s/sample
+
+Child  :local:script_code@...quamous_Broken_World (24)/scripts_modactive/building.lua:0 sampled  34092 times. Took 0.207s
+
+------------------- L:local:same@...quamous_Broken_World (24)/scripts_modactive/building.lua:315 -------------------
+Sample count:               107
+Sample count in children:     0
+Time spend total:         0.000s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.000s
+Time spent per sample:    0.000000s/sample
+Time spent in self per sample: 0.000000s/sample
+     3 sampled in line 316
+    52 sampled in line 317
+    52 sampled in line 318
+
+------------------- L::<function: 000001863FF3CB70>@...quamous_Broken_World (24)/scripts_modactive/building.lua:169 -------------------
+Sample count:                62
+Sample count in children:     0
+Time spend total:         0.000s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.000s
+Time spent per sample:    0.000000s/sample
+Time spent in self per sample: 0.000000s/sample
+     1 sampled in line 171
+     2 sampled in line 172
+    59 sampled in line 174
+
+------------------- L:local:count@...quamous_Broken_World (24)/scripts_modactive/building.lua:85 -------------------
+Sample count:                 1
+Sample count in children:     0
+Time spend total:         0.000s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.000s
+Time spent per sample:    0.000000s/sample
+Time spent in self per sample: 0.000000s/sample
+     1 sampled in line 85
+
+------------------- L:local:count@...quamous_Broken_World (24)/scripts_modactive/building.lua:309 -------------------
+Sample count:                12
+Sample count in children:     0
+Time spend total:         0.000s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.000s
+Time spent per sample:    0.000000s/sample
+Time spent in self per sample: 0.000000s/sample
+    12 sampled in line 309
+
+------------------- L::<function: 000001863FF3AB00>@...quamous_Broken_World (24)/scripts_modactive/building.lua:153 -------------------
+Sample count:                61
+Sample count in children:     0
+Time spend total:         0.000s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.000s
+Time spent per sample:    0.000000s/sample
+Time spent in self per sample: 0.000000s/sample
+     2 sampled in line 157
+    59 sampled in line 158
+
+-------------------  :local:script_code@...quamous_Broken_World (24)/scripts_modactive/building.lua:0 -------------------
+Sample count:                 3
+Sample count in children: 34089
+Time spend total:         0.207s
+Time spent in children:   0.207s
+Time spent in profiler:   0.000s
+Time spent in self:       0.000s
+Time spent per sample:    0.000006s/sample
+Time spent in self per sample: 0.000000s/sample
+
+Child L::<function: 000001863FF3AB00>@...quamous_Broken_World (24)/scripts_modactive/building.lua:153 sampled     61 times. Took 0.000s
+Child L::<function: 000001860093EF30>@...quamous_Broken_World (24)/scripts_modactive/building.lua:242 sampled  21479 times. Took 0.136s
+Child L::<function: 00000186020D53E0>@...quamous_Broken_World (24)/scripts_modactive/building.lua:43 sampled   6184 times. Took 0.030s
+Child L::<function: 000001863FF3DDD0>@...quamous_Broken_World (24)/scripts_modactive/building.lua:185 sampled     63 times. Took 0.001s
+Child L::<function: 0000018601B63D60>@...quamous_Broken_World (24)/scripts_modactive/building.lua:100 sampled   6173 times. Took 0.039s
+Child L::<function: 000001863FF3CB70>@...quamous_Broken_World (24)/scripts_modactive/building.lua:169 sampled     62 times. Took 0.000s
+Child L::<function: 000001863FF39BD0>@...quamous_Broken_World (24)/scripts_modactive/building.lua:137 sampled     67 times. Took 0.001s
+     1 sampled in line 153
+     1 sampled in line 180
+     1 sampled in line 327
+
+------------------- L:local:count@...quamous_Broken_World (24)/scripts_modactive/building.lua:119 -------------------
+Sample count:                 1
+Sample count in children:     0
+Time spend total:         0.000s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.000s
+Time spent per sample:    0.000000s/sample
+Time spent in self per sample: 0.000000s/sample
+     1 sampled in line 119
+
+------------------- L:field:target_fn@...quamous_Broken_World (24)/scripts_modactive/building.lua:233 -------------------
+Sample count:                 6
+Sample count in children:     0
+Time spend total:         0.000s
+Time spent in children:   0.000s
+Time spent in profiler:   0.000s
+Time spent in self:       0.000s
+Time spent per sample:    0.000000s/sample
+Time spent in self per sample: 0.000000s/sample
+     6 sampled in line 234
+
+
+
+Total time spent in profiled functions: 0.207s
+
+END

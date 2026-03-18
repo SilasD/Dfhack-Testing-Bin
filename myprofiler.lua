@@ -1,10 +1,11 @@
--- myprofiler.lua
+-- myprofiler.lua  -- a wrapper around the Pepperfish Profiler, DFHack hack/lua/profiler.lua
 --@module = no
 --use: include this using `local myprofiler = dfhack.script_environment("myprofiler")`
 -- then either `myprofiler.profile( function, args... )
 -- or `myprofiler.start()`, run code, `myprofiler.stop()`
 --
 -- followed by `myprofiler.generate(dfhack.current_script_name(), "suffix_to_append")`
+-- \s*--\s*\d+(\s\s\d+\.\d{3}s(\s\(self\s\d+\.\d{3}s\))?(\s\[anon\schild\s\d+\.\d{3}s\])?(\s\[child\s\d+\.\d{3}s\])?)?$
 
 local SECONDS = 0.002
 local HIT_COUNT = 25
@@ -28,7 +29,7 @@ function profile(...)
     local ok = table.remove(rets, 1)
     if not ok then
         local err = table.remove(rets, 1)
-        print(err)
+        dfhack.printerr(err)
     end
     return table.unpack(rets)
 end
@@ -55,11 +56,11 @@ function generate(scriptname, suffix)
         local prof_filename = outname .. ".profile.txt"
         --print("prof_filename is", prof_filename)
         local prof_file, err = io.open( prof_filename, "w+" )
-        if not prof_file then print("!!> prof_file", err); return; end
+        if not prof_file then dfhack.printerr("!!> prof_file", err); return; end
         profiler:report( prof_file )
         prof_file:close()
         local prof_file, err = io.open( prof_filename, "r" )
-        if not prof_file then print("!!< prof_file", err); return; end
+        if not prof_file then dfhack.printerr("!!< prof_file", err); return; end
         prof = prof_file:read("a")
         prof_file:close()
         prof = prof:split('\n')
@@ -69,11 +70,11 @@ function generate(scriptname, suffix)
     do
         local lprof_filename = outname .. ".lprofile.txt"
         local lprof_file, err = io.open( lprof_filename, 'w+' )
-        if not lprof_file then print("!!> lua_lprofile", err); return; end
+        if not lprof_file then dfhack.printerr("!!> lua_lprofile", err); return; end
         profiler:lua_report( lprof_file )
         lprof_file:close()
         local lprof_file, err = io.open( lprof_filename, 'r')
-        if not lprof_file then print("!!< lua_lprofile", err); return; end
+        if not lprof_file then dfhack.printerr("!!< lua_lprofile", err); return; end
         lprof = lprof_file:read("a")
         lprof_file:close()
         -- prof = prof:split('\n')  -- no, we want to digest it as one string.
@@ -83,7 +84,7 @@ function generate(scriptname, suffix)
     do
         local thisfilename = scriptname
         local thisfile, err = io.open( thisfilename, 'r')
-        if not thisfile then print("!! this", err); return; end
+        if not thisfile then dfhack.printerr("!! this", err); return; end
         this = thisfile:read('a')
         thisfile:close()
         this = this:split('\n')
@@ -91,6 +92,8 @@ function generate(scriptname, suffix)
     --print('#this', #this)
     --print('#prof', #prof)
     --print('#lprof', #lprof:split('\n'))
+
+    this[1] = 'do dfhack.printerr("\aattempt to run a profiled script!"); return; end; ' .. this[1]
 
     local funclines = {}
     do
@@ -125,9 +128,10 @@ function generate(scriptname, suffix)
                 s = string.format(" --%4d  %0.3fs", count, tot)
             end
             if achild > 0.000001 then
-                s = string.format("%s  [anon child %0.3fs / child %0.3fs]", s, achild, nchild)
-            elseif nchild > 0.000001 then
-                s = string.format("%s  [child %0.3fs]", s, nchild)
+                s = string.format("%s [anon child %0.3fs]", s, achild)
+            end
+            if nchild > 0.000001 then
+                s = string.format("%s [child %0.3fs]", s, nchild)
             end
             --print(funcline, this[funcline], s)
             this[funcline] = pad(this[funcline], 90) .. s
@@ -159,7 +163,7 @@ function generate(scriptname, suffix)
         local thefilename = outname .. ".lua"
         assert(thefilename ~= scriptname)
         local thefile, err = io.open( thefilename, 'w+')
-        if not thefile then print("!!> applied", err); return; end
+        if not thefile then dfhack.printerr("!!> applied", err); return; end
         thefile:write(this)
         thefile:close()
     end
