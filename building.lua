@@ -981,7 +981,10 @@ local function convert_map_constructions(policy, force)
                     if attrs_f and attrs_f.shape == df.tiletype_shape_basic.Floor then
                         local mat_f = attrs_f.material
                         if mat_f ~= df.tiletype_material.CONSTRUCTION
-                            and mat_f ~= df.tiletype_material.GRASS
+                            and mat_f ~= df.tiletype_material.GRASS_LIGHT
+                            and mat_f ~= df.tiletype_material.GRASS_DARK
+                            and mat_f ~= df.tiletype_material.GRASS_DRY
+                            and mat_f ~= df.tiletype_material.GRASS_DEAD
                             and mat_f ~= df.tiletype_material.PLANT then
                             local desig_f = block.designation[lx][ly]
                             if not desig_f.outside and not desig_f.subterranean then
@@ -1645,7 +1648,10 @@ local function scan_nearby_floors()
                             local mat = attrs.material
                             if attrs.shape == df.tiletype_shape_basic.Floor
                                 and mat ~= df.tiletype_material.CONSTRUCTION
-                                and mat ~= df.tiletype_material.GRASS
+                                and mat ~= df.tiletype_material.GRASS_LIGHT
+                                and mat ~= df.tiletype_material.GRASS_DARK
+                                and mat ~= df.tiletype_material.GRASS_DRY
+                                and mat ~= df.tiletype_material.GRASS_DEAD
                                 and mat ~= df.tiletype_material.PLANT then
                                 local desig = block.designation[lx][ly]
                                 if not desig.outside and not desig.subterranean then
