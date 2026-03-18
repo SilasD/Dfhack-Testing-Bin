@@ -323,11 +323,6 @@ local stone_constr_tt_cache = (function()
     return t
 end)()
 
-do -- TODO temp for testing finding startup materials.
-  myprofiler.stop(); if profile then myprofiler.generate(dfhack.current_script_name(), "-startup-pass1"); end
-  return
-end
-
 local S = rawget(_G, "__building_state")
 if not S then
     S = {
@@ -626,7 +621,7 @@ local function diag_walls(radius)
                 local lx, ly = x % 16, y % 16
                 local tt = block.tiletype[lx][ly]
                 local attrs = df.tiletype.attrs[tt]
-                if attrs and (attrs.shape == df.tiletype_shape_basic.Wall or attrs.shape == df.tiletype_shape_basic.Fortification) then
+                if attrs and (attrs.shape == df.tiletype_shape.WALL or attrs.shape == df.tiletype_shape.FORTIFICATION) then
                     walls_seen = walls_seen + 1
                     local name = tostring(df.tiletype[tt] or ("tt_" .. tostring(tt)))
                     add_count(by_name, name)
@@ -922,7 +917,7 @@ local function convert_map_constructions(policy, force)
                         local attrs2 = df.tiletype.attrs[tt2]
                         if attrs2 and attrs2.material == df.tiletype_material.CONSTRUCTION then
                             local shape2 = attrs2.shape
-                            if shape2 == df.tiletype_shape_basic.Wall or shape2 == df.tiletype_shape_basic.Fortification then
+                            if shape2 == df.tiletype_shape.WALL or shape2 == df.tiletype_shape.FORTIFICATION then
                                 if set_construction_material(c, CONCRETE_MAT_TYPE, CONCRETE_MAT_INDEX) then
                                     changed_stone = changed_stone + 1
                                 else
@@ -1536,7 +1531,7 @@ local function convert_map_constructions(policy, force)
                                                         cf.pos.x = wx; cf.pos.y = wy; cf.pos.z = z
                                                         cf.mat_type  = CONCRETE_MAT_TYPE
                                                         cf.mat_index = CONCRETE_MAT_INDEX
-                                                        cf.original_tile = -1
+                                                        cf.original_tile = df.tiletype.Unused999
                                                         cf.item_type = df.item_type.BLOCKS
                                                         if dfhack.constructions.insert(cf) then
                                                             existing[k] = cf
@@ -1797,7 +1792,7 @@ local function scan_nearby_mud()
                                     cf.pos.x = wx; cf.pos.y = wy; cf.pos.z = cz
                                     cf.mat_type  = CONCRETE_MAT_TYPE
                                     cf.mat_index = CONCRETE_MAT_INDEX
-                                    cf.original_tile = -1
+                                    cf.original_tile = df.tiletype.Unused999
                                     cf.item_type = df.item_type.BLOCKS
                                     if dfhack.constructions.insert(cf) then
                                         local target_tt = (basic == df.tiletype_shape_basic.Ramp)
@@ -1876,7 +1871,7 @@ local function scan_nearby_courtyards()
                                             cf.pos.x = wx; cf.pos.y = wy; cf.pos.z = z
                                             cf.mat_type  = CONCRETE_MAT_TYPE
                                             cf.mat_index = CONCRETE_MAT_INDEX
-                                            cf.original_tile = -1
+                                            cf.original_tile = df.tiletype.Unused999
                                             cf.item_type = df.item_type.BLOCKS
                                             if dfhack.constructions.insert(cf) then
                                                 inserted = inserted + 1
