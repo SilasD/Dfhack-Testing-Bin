@@ -1152,6 +1152,8 @@ local function convert_map_constructions(policy, force)
     -- Rewrite a wall tile to a fortification, preserving its LRUD connection suffix.
     local function rewrite_to_fortif(b, lx, ly)
         if not b then return end
+        ---@cast lx -nil
+        ---@cast ly -nil
         local cur = tostring(df.tiletype[b.tiletype[lx][ly]] or "")
         local suffix = cur:match("ConstructedWall([LRUD]*)$") or ""
         b.tiletype[lx][ly] = constructed_fortification_by_suffix[suffix]
@@ -1376,6 +1378,7 @@ local function convert_map_constructions(policy, force)
             local mud_events = {}
             for _, ev in ipairs(block.block_events) do
                 if ev:getType() == df.block_square_event_type.material_spatter
+                    ---@cast ev df.block_square_event_material_spatterst
                     and ev.mat_type == MUD_MAT_TYPE
                     and ev.mat_state == SOLID then
                     mud_events[#mud_events + 1] = ev
@@ -1773,6 +1776,7 @@ local function scan_nearby_mud()
                 local mud_events = {}
                 for _, ev in ipairs(block.block_events) do
                     if ev:getType() == df.block_square_event_type.material_spatter
+                        ---@cast ev df.block_square_event_material_spatterst
                         and ev.mat_type == MUD_MAT_TYPE
                         and ev.mat_state == SOLID then
                         mud_events[#mud_events + 1] = ev
